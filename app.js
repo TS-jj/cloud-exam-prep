@@ -625,7 +625,6 @@
       if (q.refImage) html += `<div class="info-block"><div class="info-title">原卷参考图</div><div class="info-body"><img class="ref-img" src="${esc(q.refImage)}" alt="原卷参考答案图"></div></div>`;
     }
     html += `<div class="info-block"><div class="info-title">答案解析</div><div class="info-body">${q.explanation ? nl2br(q.explanation) : `<span class="info-exp-missing">暂无解析</span>`}</div></div>`;
-    if (q.rubric) html += `<div class="info-block"><div class="info-title">原卷教师批语（复习参考）</div><div class="info-body" style="color:var(--ink-2);font-size:14px">${nl2br(q.rubric)}</div></div>`;
     if (isSelf(q)) {
       html += `<div class="self-eval-bar"><div class="self-eval-title">自评本题</div><div class="self-eval-btns">
         <button class="se-btn ${sess.selfEval[q.id] === "correct" ? "active" : ""}" data-act="self-eval" data-level="correct" type="button">完全掌握</button>

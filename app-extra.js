@@ -26,7 +26,7 @@
     if (f.q) {
       const kw = f.q.trim().toLowerCase();
       list = list.filter((q) => {
-        const hay = [q.id, q.stem, q.refAnswer, q.explanation, q.rubric, q.intro, q.code, q.source, (q.options || []).join(" ")].join(" ").toLowerCase();
+        const hay = [q.id, q.stem, q.refAnswer, q.explanation, q.intro, q.code, q.source, (q.options || []).join(" ")].join(" ").toLowerCase();
         return hay.includes(kw);
       });
     }
@@ -55,7 +55,6 @@
       if (q.refImage) body += `<div class="bank-ref"><div class="bank-answer-label">原卷参考图</div><img class="bank-ref-img" src="${esc(q.refImage)}" alt="原卷参考答案图" loading="lazy"></div>`;
     }
     body += `<div class="bank-exp"><div class="bank-answer-label">答案解析</div><div class="bank-exp-body">${q.explanation ? nl2br(q.explanation) : `<span class="info-exp-missing">暂无解析</span>`}</div></div>`;
-    if (q.rubric) body += `<details class="bank-rubric"><summary>原卷教师批语</summary><div>${nl2br(q.rubric)}</div></details>`;
     return body;
   }
 
@@ -277,7 +276,6 @@
       num: prev ? prev.num : 0, type: type, typeLabel: TYPE_LABEL[type],
       stem: stem, options: options, answer: answer,
       refAnswer: refAnswer || (type === "entry" && blanks ? blanks.map((b, i) => `(${CIRCLED[i]}) ${b}`).join("\n") : null),
-      rubric: prev ? prev.rubric : null,
       explanation: explanation,
       refImage: type === "draw" ? ($("#ed-img").value.trim() || null) : (prev ? prev.refImage : null),
       code: type === "entry" ? ($("#ed-code").value.trim() || null) : null,
@@ -403,7 +401,7 @@
         options: type === "single" ? d.options : (type === "judge" ? ["对", "错"] : []),
         answer: (type === "single" || type === "judge") ? ans : null,
         refAnswer: isSelf({ type: type }) ? (ref || ans || null) : null,
-        rubric: d.rubric || null, explanation: exp,
+        explanation: exp,
         refImage: null, code: null, intro: null, blanks: null,
         custom: true, imported: true,
       };
