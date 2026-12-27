@@ -613,12 +613,17 @@
     } else {
       html += `<div class="result-banner result-warn">主观题请对照参考答案自行评定掌握程度</div>`;
     }
-    html += `<div class="info-block"><div class="info-title">参考答案</div><div class="info-body">`;
-    if (!isSelf(q)) html += `<span class="ref-answer-text">${esc(q.answer)}${q.type === "judge" ? "" : ""}</span>`;
-    else if (q.refAnswer) html += `<span class="ref-answer-text">${nl2br(q.refAnswer)}</span>`;
-    else html += `<span class="info-exp-missing">暂无参考答案</span>`;
-    html += `</div></div>`;
-    if (q.refImage) html += `<div class="info-block"><div class="info-title">原卷参考图</div><div class="info-body"><img class="ref-img" src="${esc(q.refImage)}" alt="原卷参考答案图"></div></div>`;
+    const drawByImage = q.type === "draw" && !!q.refImage;
+    if (drawByImage) {
+      html += `<div class="info-block"><div class="info-title">参考答案（原卷手绘图）</div><div class="info-body"><img class="ref-img" src="${esc(q.refImage)}" alt="原卷手写参考答案图"></div></div>`;
+    } else {
+      html += `<div class="info-block"><div class="info-title">参考答案</div><div class="info-body">`;
+      if (!isSelf(q)) html += `<span class="ref-answer-text">${esc(q.answer)}${q.type === "judge" ? "" : ""}</span>`;
+      else if (q.refAnswer) html += `<span class="ref-answer-text">${nl2br(q.refAnswer)}</span>`;
+      else html += `<span class="info-exp-missing">暂无参考答案</span>`;
+      html += `</div></div>`;
+      if (q.refImage) html += `<div class="info-block"><div class="info-title">原卷参考图</div><div class="info-body"><img class="ref-img" src="${esc(q.refImage)}" alt="原卷参考答案图"></div></div>`;
+    }
     html += `<div class="info-block"><div class="info-title">答案解析</div><div class="info-body">${q.explanation ? nl2br(q.explanation) : `<span class="info-exp-missing">暂无解析</span>`}</div></div>`;
     if (q.rubric) html += `<div class="info-block"><div class="info-title">原卷教师批语（复习参考）</div><div class="info-body" style="color:var(--ink-2);font-size:14px">${nl2br(q.rubric)}</div></div>`;
     if (isSelf(q)) {
@@ -827,8 +832,10 @@
         ${q.code ? `<pre class="code-pre">${esc(q.code)}</pre>` : ""}
         <div class="result-banner ${bannerCls}" style="margin-top:14px">${banner}</div>
         <div class="info-block"><div class="info-title">你的作答</div><div class="info-body">${nl2br(answerText(q, ans))}</div></div>
-        <div class="info-block"><div class="info-title">参考答案</div><div class="info-body">${q.refAnswer ? nl2br(q.refAnswer) : (isSelf(q) ? `<span class="info-exp-missing">暂无参考答案</span>` : `<span class="ref-answer-text">${esc(q.answer)}</span>`)}</div></div>
-        ${q.refImage ? `<div class="info-block"><div class="info-title">原卷参考图</div><div class="info-body"><img class="ref-img" src="${esc(q.refImage)}" alt="原卷参考答案图"></div></div>` : ""}
+        ${q.type === "draw" && q.refImage
+          ? `<div class="info-block"><div class="info-title">参考答案（原卷手绘图）</div><div class="info-body"><img class="ref-img" src="${esc(q.refImage)}" alt="原卷手写参考答案图"></div></div>`
+          : `<div class="info-block"><div class="info-title">参考答案</div><div class="info-body">${q.refAnswer ? nl2br(q.refAnswer) : (isSelf(q) ? `<span class="info-exp-missing">暂无参考答案</span>` : `<span class="ref-answer-text">${esc(q.answer)}</span>`)}</div></div>
+             ${q.refImage ? `<div class="info-block"><div class="info-title">原卷参考图</div><div class="info-body"><img class="ref-img" src="${esc(q.refImage)}" alt="原卷参考答案图"></div></div>` : ""}`}
         <div class="info-block"><div class="info-title">答案解析</div><div class="info-body">${q.explanation ? nl2br(q.explanation) : `<span class="info-exp-missing">暂无解析</span>`}</div></div>
         ${isSelf(q) ? `<div class="self-eval-bar"><div class="self-eval-title">补评 / 修改自评</div><div class="self-eval-btns">
           ${[["correct", "完全掌握"], ["partial", "部分掌握"], ["wrong", "未掌握"]].map(([lv, label]) =>

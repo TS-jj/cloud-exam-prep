@@ -46,11 +46,16 @@
         return `<div class="bank-opt ${isAns ? "correct" : ""}"><span class="bank-opt-key">${esc(k)}</span><span class="bank-opt-text">${esc(o)}</span>${isAns ? `<span class="bank-opt-flag">正确答案</span>` : ""}</div>`;
       }).join("") + `</div>`;
     }
-    const ansHtml = isSelf(q)
-      ? (q.refAnswer ? nl2br(q.refAnswer) : `<span class="info-exp-missing">暂无参考答案</span>`)
-      : `<span class="ref-answer-text mono">${esc(q.answer || "—")}</span>`;
-    body += `<div class="bank-answer"><div class="bank-answer-label">参考答案</div><div class="bank-answer-body">${ansHtml}</div></div>`;
-    if (q.refImage) body += `<div class="bank-ref"><div class="bank-answer-label">原卷参考图</div><img class="bank-ref-img" src="${esc(q.refImage)}" alt="原卷参考答案图" loading="lazy"></div>`;
+    const drawByImage = q.type === "draw" && !!q.refImage;
+    if (drawByImage) {
+      body += `<div class="bank-ref"><div class="bank-answer-label">参考答案（原卷手绘图）</div><img class="bank-ref-img" src="${esc(q.refImage)}" alt="原卷手写参考答案图" loading="lazy"></div>`;
+    } else {
+      const ansHtml = isSelf(q)
+        ? (q.refAnswer ? nl2br(q.refAnswer) : `<span class="info-exp-missing">暂无参考答案</span>`)
+        : `<span class="ref-answer-text mono">${esc(q.answer || "—")}</span>`;
+      body += `<div class="bank-answer"><div class="bank-answer-label">参考答案</div><div class="bank-answer-body">${ansHtml}</div></div>`;
+      if (q.refImage) body += `<div class="bank-ref"><div class="bank-answer-label">原卷参考图</div><img class="bank-ref-img" src="${esc(q.refImage)}" alt="原卷参考答案图" loading="lazy"></div>`;
+    }
     body += `<div class="bank-exp"><div class="bank-answer-label">答案解析</div><div class="bank-exp-body">${q.explanation ? nl2br(q.explanation) : `<span class="info-exp-missing">暂无解析</span>`}</div></div>`;
     if (q.rubric) body += `<details class="bank-rubric"><summary>原卷教师批语</summary><div>${nl2br(q.rubric)}</div></details>`;
     return body;
@@ -232,11 +237,16 @@
         return `<div class="opt-row ${isAns ? "correct" : ""}" style="cursor:default"><span class="opt-key">${k}</span><span class="opt-text">${esc(o)}</span>${isAns ? `<span class="opt-flag">正确答案</span>` : ""}</div>`;
       }).join("")}</div>`;
     }
-    body += `<div class="info-block" style="margin-top:18px"><div class="info-title">参考答案</div><div class="info-body">`;
-    if (isSelf(q)) body += q.refAnswer ? nl2br(q.refAnswer) : `<span class="info-exp-missing">暂无参考答案</span>`;
-    else body += `<span class="ref-answer-text">${esc(q.answer || "—")}</span>`;
-    body += `</div></div>`;
-    if (q.refImage) body += `<div class="info-block"><div class="info-title">原卷参考图</div><div class="info-body"><img class="ref-img" src="${esc(q.refImage)}" alt="原卷参考答案图"></div></div>`;
+    const drawByImage = q.type === "draw" && !!q.refImage;
+    if (drawByImage) {
+      body += `<div class="info-block" style="margin-top:18px"><div class="info-title">参考答案（原卷手绘图）</div><div class="info-body"><img class="ref-img" src="${esc(q.refImage)}" alt="原卷手写参考答案图"></div></div>`;
+    } else {
+      body += `<div class="info-block" style="margin-top:18px"><div class="info-title">参考答案</div><div class="info-body">`;
+      if (isSelf(q)) body += q.refAnswer ? nl2br(q.refAnswer) : `<span class="info-exp-missing">暂无参考答案</span>`;
+      else body += `<span class="ref-answer-text">${esc(q.answer || "—")}</span>`;
+      body += `</div></div>`;
+      if (q.refImage) body += `<div class="info-block"><div class="info-title">原卷参考图</div><div class="info-body"><img class="ref-img" src="${esc(q.refImage)}" alt="原卷参考答案图"></div></div>`;
+    }
     body += `<div class="info-block"><div class="info-title">答案解析</div><div class="info-body">${q.explanation ? nl2br(q.explanation) : `<span class="info-exp-missing">暂无解析</span>`}</div></div>`;
     if (q.rubric) body += `<div class="info-block"><div class="info-title">原卷教师批语</div><div class="info-body" style="color:var(--ink-2);font-size:14px">${nl2br(q.rubric)}</div></div>`;
     if (p) body += `<div class="form-hint" style="margin-top:12px">作答 ${p.attempts} 次 · 答对 ${p.correct || 0} 次 · 最近 ${A.tsStr(p.lastAt)}${isWrong(id) ? " · 当前在错题本" : ""}</div>`;
