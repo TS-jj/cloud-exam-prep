@@ -97,7 +97,10 @@
         <div class="quick-types">
           <span class="quick-label">题型速达</span>
           <button class="quick-chip ${!f.type ? "active" : ""}" data-act="quick-type" data-type="" type="button">全部 <span class="mono">${base.length}</span></button>
-          ${TYPE_ORDER.map((t) => `<button class="quick-chip ${f.type === t ? "active" : ""}" data-act="quick-type" data-type="${t}" type="button">${TYPE_LABEL[t]} <span class="mono">${base.filter((q) => q.type === t).length}</span></button>`).join("")}
+          ${TYPE_ORDER.map((t) => {
+            const n = base.filter((q) => q.type === t).length;
+            return `<button class="quick-chip ${f.type === t ? "active" : ""}" data-act="quick-type" data-type="${t}" ${n === 0 ? "disabled" : ""} type="button">${TYPE_LABEL[t]} <span class="mono">${n}</span></button>`;
+          }).join("")}
         </div>
         <div class="jump-form">
           <input class="input" id="bank-jump-input" type="text" placeholder="题号 / u1-61" aria-label="按题号定位题目">
@@ -206,7 +209,19 @@
     const q = getQ(id);
     if (!q) { toast("题目不存在"); return; }
     const p = prog(id);
-    let body = `<div class="q-meta-row"><div class="q-source-tag">${sourceTag(q)} ${typeTag(q.type)}</div>
+    const bankList = filteredQuestions();
+    const idx = bankList.findIndex((x) => x.id === id);
+    let body = "";
+    if (idx >= 0) {
+      body += `<div class="detail-nav">
+        <span class="detail-pos mono">当前筛选第 ${idx + 1} / ${bankList.length} 题</span>
+        <div class="detail-nav-btns">
+          <button class="btn btn-sm" data-act="detail-prev" data-id="${esc(id)}" ${bankList[idx - 1] ? "" : "disabled"} type="button">← 上一题</button>
+          <button class="btn btn-sm" data-act="detail-next" data-id="${esc(id)}" ${bankList[idx + 1] ? "" : "disabled"} type="button">下一题 →</button>
+        </div>
+      </div>`;
+    }
+    body += `<div class="q-meta-row"><div class="q-source-tag">${sourceTag(q)} ${typeTag(q.type)}</div>
       ${!q.explanation ? `<span class="tag">暂无解析</span>` : `<span class="tag tag-ok">原卷有解析</span>`}</div>
       <div class="q-stem">${nl2br(q.stem)}</div>`;
     if (q.code) body += `<pre class="code-pre">${esc(q.code)}</pre>`;
@@ -486,6 +501,14 @@
         render();
         break;
       case "jump-q": jumpToBankQuestion(); break;
+      case "detail-prev":
+      case "detail-next": {
+        const list = filteredQuestions();
+        const i = list.findIndex((x) => x.id === id);
+        const j = i + (act === "detail-next" ? 1 : -1);
+        if (i >= 0 && j >= 0 && j < list.length) openQuestionDetail(list[j].id);
+        break;
+      }
       case "resume-session": resumeSession(); break;
       case "filter-source":
         ui.bankFilter.source = el.dataset.source || "";
