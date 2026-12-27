@@ -22,8 +22,6 @@
     if (f.source) list = list.filter((q) => q.source === f.source);
     if (f.status === "unseen") list = list.filter((q) => !prog(q.id) || !prog(q.id).attempts);
     if (f.status === "done") list = list.filter((q) => prog(q.id) && prog(q.id).attempts > 0);
-    if (f.status === "wrong") list = list.filter((q) => isWrong(q.id));
-    if (f.status === "fav") list = list.filter((q) => isFav(q.id));
     if (f.status === "noexp") list = list.filter((q) => !q.explanation);
     if (f.q) {
       const kw = f.q.trim().toLowerCase();
@@ -81,10 +79,6 @@
           <input class="input" id="bank-search" type="search" placeholder="搜索题干、答案、解析或章节关键词" value="${esc(f.q)}">
           <button class="search-clear ${f.q ? "show" : ""}" data-act="clear-search" type="button" aria-label="清空">×</button>
         </div>
-        <select class="select" id="bank-type" style="width:130px">
-          <option value="">全部题型</option>
-          ${TYPE_ORDER.map((t) => `<option value="${t}" ${f.type === t ? "selected" : ""}>${TYPE_LABEL[t]}（${all.filter((q) => q.type === t).length}）</option>`).join("")}
-        </select>
         <select class="select" id="bank-source" style="width:150px">
           <option value="">全部出处</option>
           ${sources.map((s) => `<option value="${esc(s)}" ${f.source === s ? "selected" : ""}>${esc(s)}</option>`).join("")}
@@ -93,8 +87,6 @@
           <option value="">全部状态</option>
           <option value="unseen" ${f.status === "unseen" ? "selected" : ""}>未作答</option>
           <option value="done" ${f.status === "done" ? "selected" : ""}>已作答</option>
-          <option value="wrong" ${f.status === "wrong" ? "selected" : ""}>错题</option>
-          <option value="fav" ${f.status === "fav" ? "selected" : ""}>收藏</option>
           <option value="noexp" ${f.status === "noexp" ? "selected" : ""}>暂无解析</option>
         </select>` : ""}
       </div>
@@ -141,16 +133,12 @@
             <span class="mono" style="font-size:12px;color:var(--ink-3)">${esc(q.id)}</span>
             ${typeTag(q.type)}
           </div>
-          <div class="bank-item-status">
-            ${statusHtml}
-            ${!q.explanation ? `<span class="tag">暂无解析</span>` : `<span class="tag tag-ok">有解析</span>`}
-          </div>
+          <div class="bank-item-status">${statusHtml}</div>
         </div>
         ${bankQuestionBody(q)}
         <div class="bank-item-foot">
           <span class="q-source-tag" style="font-family:var(--font-mono);font-size:12px;color:var(--ink-3)">${esc(q.source)}${q.num ? " · 第" + q.num + "题" : ""}</span>
           <div class="bank-item-actions">
-            <button class="btn btn-sm" data-act="view-q" data-id="${esc(q.id)}" type="button">查看详情</button>
             <button class="btn btn-sm" data-act="edit-q" data-id="${esc(q.id)}" type="button">编辑</button>
             <button class="btn btn-sm ${isFav(q.id) ? "btn-accent" : ""}" data-act="fav" data-id="${esc(q.id)}" type="button">${isFav(q.id) ? "取消收藏" : "收藏"}</button>
             ${isWrong(q.id) ? `<button class="btn btn-sm" data-act="unwrong" data-id="${esc(q.id)}" type="button">移出错题</button>` : ""}
@@ -207,53 +195,6 @@
       `<button class="btn" data-act="modal-close" type="button">取消</button>
        <div class="modal-foot-right"><button class="btn ${danger ? "btn-danger-ghost" : "btn-primary"}" data-act="confirm-ok" type="button">${esc(okLabel || "确认")}</button></div>`, false);
     $("#modal-foot").querySelector('[data-act="confirm-ok"]').onclick = () => { closeModal(); onOk(); };
-  }
-
-  // ---------- 题目详情 ----------
-  function openQuestionDetail(id) {
-    const q = getQ(id);
-    if (!q) { toast("题目不存在"); return; }
-    const p = prog(id);
-    const bankList = filteredQuestions();
-    const idx = bankList.findIndex((x) => x.id === id);
-    let body = "";
-    if (idx >= 0) {
-      body += `<div class="detail-nav">
-        <span class="detail-pos mono">当前筛选第 ${idx + 1} / ${bankList.length} 题</span>
-        <div class="detail-nav-btns">
-          <button class="btn btn-sm" data-act="detail-prev" data-id="${esc(id)}" ${bankList[idx - 1] ? "" : "disabled"} type="button">← 上一题</button>
-          <button class="btn btn-sm" data-act="detail-next" data-id="${esc(id)}" ${bankList[idx + 1] ? "" : "disabled"} type="button">下一题 →</button>
-        </div>
-      </div>`;
-    }
-    body += `<div class="q-meta-row"><div class="q-source-tag">${sourceTag(q)} ${typeTag(q.type)}</div>
-      ${!q.explanation ? `<span class="tag">暂无解析</span>` : `<span class="tag tag-ok">原卷有解析</span>`}</div>
-      <div class="q-stem">${nl2br(q.stem)}</div>`;
-    if (q.code) body += `<pre class="code-pre">${esc(q.code)}</pre>`;
-    if (q.type === "single" || q.type === "multi") {
-      body += `<div class="options-list" style="margin-top:14px">${q.options.map((o, i) => {
-        const k = "ABCD"[i] || String(i + 1);
-        const isAns = String(q.answer || "").includes(k);
-        return `<div class="opt-row ${isAns ? "correct" : ""}" style="cursor:default"><span class="opt-key">${k}</span><span class="opt-text">${esc(o)}</span>${isAns ? `<span class="opt-flag">正确答案</span>` : ""}</div>`;
-      }).join("")}</div>`;
-    }
-    const drawByImage = q.type === "draw" && !!q.refImage;
-    if (drawByImage) {
-      body += `<div class="info-block" style="margin-top:18px"><div class="info-title">参考答案（原卷手绘图）</div><div class="info-body"><img class="ref-img" src="${esc(q.refImage)}" alt="原卷手写参考答案图"></div></div>`;
-    } else {
-      body += `<div class="info-block" style="margin-top:18px"><div class="info-title">参考答案</div><div class="info-body">`;
-      if (isSelf(q)) body += q.refAnswer ? nl2br(q.refAnswer) : `<span class="info-exp-missing">暂无参考答案</span>`;
-      else body += `<span class="ref-answer-text">${esc(q.answer || "—")}</span>`;
-      body += `</div></div>`;
-      if (q.refImage) body += `<div class="info-block"><div class="info-title">原卷参考图</div><div class="info-body"><img class="ref-img" src="${esc(q.refImage)}" alt="原卷参考答案图"></div></div>`;
-    }
-    body += `<div class="info-block"><div class="info-title">答案解析</div><div class="info-body">${q.explanation ? nl2br(q.explanation) : `<span class="info-exp-missing">暂无解析</span>`}</div></div>`;
-    if (q.rubric) body += `<div class="info-block"><div class="info-title">原卷教师批语</div><div class="info-body" style="color:var(--ink-2);font-size:14px">${nl2br(q.rubric)}</div></div>`;
-    if (p) body += `<div class="form-hint" style="margin-top:12px">作答 ${p.attempts} 次 · 答对 ${p.correct || 0} 次 · 最近 ${A.tsStr(p.lastAt)}${isWrong(id) ? " · 当前在错题本" : ""}</div>`;
-    openModal("题目详情", body,
-      `<button class="btn" data-act="fav" data-id="${esc(id)}" type="button">${isFav(id) ? "取消收藏" : "收藏本题"}</button>
-       <div class="modal-foot-right"><button class="btn" data-act="edit-q" data-id="${esc(id)}" type="button">编辑</button>
-       <button class="btn btn-primary" data-act="modal-close" type="button">关闭</button></div>`, true);
   }
 
   // ---------- 录入 / 编辑 ----------
@@ -511,14 +452,6 @@
         render();
         break;
       case "jump-q": jumpToBankQuestion(); break;
-      case "detail-prev":
-      case "detail-next": {
-        const list = filteredQuestions();
-        const i = list.findIndex((x) => x.id === id);
-        const j = i + (act === "detail-next" ? 1 : -1);
-        if (i >= 0 && j >= 0 && j < list.length) openQuestionDetail(list[j].id);
-        break;
-      }
       case "resume-session": resumeSession(); break;
       case "filter-source":
         ui.bankFilter.source = el.dataset.source || "";
@@ -572,15 +505,12 @@
         if (isFav(id)) { state.favorites = state.favorites.filter((x) => x !== id); toast("已取消收藏"); }
         else { state.favorites.push(id); toast("已加入收藏"); }
         save();
-        const modalOpen = !$("#modal-backdrop").hidden;
-        if (modalOpen && $("#modal-title").textContent === "题目详情") openQuestionDetail(id);
-        else render();
+        render();
         break;
       }
       case "unwrong":
         state.wrongIds = state.wrongIds.filter((x) => x !== id);
         save(); render(); toast("已移出错题本"); break;
-      case "view-q": openQuestionDetail(id); break;
       case "edit-q": openQuestionEditor(id); break;
       case "open-add": openQuestionEditor(null); break;
       case "open-import": openImportModal(); break;
@@ -728,8 +658,7 @@
       const cfg = ui.view === "exam" ? ui.examCfg : ui.practiceCfg;
       cfg.onlyUnseen = t.checked;
       refreshConfig();
-    } else if (t.id === "bank-type") { ui.bankFilter.type = t.value; ui.bankFilter.limit = 60; render(); }
-    else if (t.id === "bank-source") { ui.bankFilter.source = t.value; ui.bankFilter.limit = 60; render(); }
+    } else if (t.id === "bank-source") { ui.bankFilter.source = t.value; ui.bankFilter.limit = 60; render(); }
     else if (t.id === "bank-status") { ui.bankFilter.status = t.value; ui.bankFilter.limit = 60; render(); }
     else if (t.dataset.draftCheck) {
       const d = parsedDrafts.find((x) => x.draftKey === t.dataset.draftCheck); if (d) d.selected = t.checked;
