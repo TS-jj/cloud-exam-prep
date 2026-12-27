@@ -996,6 +996,29 @@ a { color: inherit; }
 }
 .search-clear.show { display: block; }
 
+.quick-jump-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap;
+  padding-top: 12px; border-top: 1px dashed var(--border);
+}
+.quick-types { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.quick-label {
+  font-size: 12px; color: var(--ink-3); font-family: var(--font-mono);
+  margin-right: 2px; letter-spacing: 0.04em;
+}
+.quick-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); color: var(--ink-2);
+  font-size: 13px; line-height: 1.4;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+}
+.quick-chip .mono { font-size: 11px; opacity: 0.72; }
+.quick-chip:hover { background: var(--raised); border-color: var(--border-strong); color: var(--ink); }
+.quick-chip.active { background: var(--sel-bg); border-color: var(--sel-bg); color: var(--sel-fg); }
+.jump-form { display: flex; align-items: center; gap: 6px; }
+.jump-form .input { width: 124px; padding: 5px 10px; font-size: 13px; font-family: var(--font-mono); }
+.bank-item.flash { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+
 .bank-summary {
   font-size: 13px; color: var(--ink-2); line-height: 1.6;
   margin-bottom: 6px;
@@ -1292,6 +1315,9 @@ a { color: inherit; }
   .sheet-grid { grid-template-columns: repeat(6, 1fr); }
   .judge-grid, .bank-options { grid-template-columns: 1fr; }
   .bank-answer, .bank-exp { grid-template-columns: 1fr; gap: 3px; }
+  .quick-chip { padding: 4px 9px; font-size: 12px; }
+  .jump-form { width: 100%; }
+  .jump-form .input { flex: 1; width: auto; }
   .topbar-actions .btn span.hide-sm { display: none; }
 }
 

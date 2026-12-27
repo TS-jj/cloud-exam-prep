@@ -13,12 +13,12 @@
   const state = A.state;
 
   // ---------- 题库视图 ----------
-  function filteredQuestions() {
+  function filteredQuestions(ignoreType) {
     const f = ui.bankFilter;
     let list = allQuestions();
     if (ui.view === "wrong") list = list.filter((q) => isWrong(q.id));
     if (ui.view === "fav") list = list.filter((q) => isFav(q.id));
-    if (f.type) list = list.filter((q) => q.type === f.type);
+    if (f.type && !ignoreType) list = list.filter((q) => q.type === f.type);
     if (f.source) list = list.filter((q) => q.source === f.source);
     if (f.status === "unseen") list = list.filter((q) => !prog(q.id) || !prog(q.id).attempts);
     if (f.status === "done") list = list.filter((q) => prog(q.id) && prog(q.id).attempts > 0);
@@ -62,6 +62,7 @@
     const f = ui.bankFilter;
     const shown = list.slice(0, f.limit);
     const sources = Array.from(new Set(all.map((q) => q.source)));
+    const base = filteredQuestions(true);
     let html = `<div class="page-head"><h2>${ui.view === "wrong" ? "错题本" : ui.view === "fav" ? "收藏题目" : "题库"}</h2>
       <p class="page-desc">${ui.view === "wrong"
         ? "客观题答错、或主观题自评为「部分掌握 / 未掌握」的题目都收在这里；答对后自动移出。"
@@ -92,6 +93,17 @@
           <option value="noexp" ${f.status === "noexp" ? "selected" : ""}>暂无解析</option>
         </select>` : ""}
       </div>
+      <div class="quick-jump-row">
+        <div class="quick-types">
+          <span class="quick-label">题型速达</span>
+          <button class="quick-chip ${!f.type ? "active" : ""}" data-act="quick-type" data-type="" type="button">全部 <span class="mono">${base.length}</span></button>
+          ${TYPE_ORDER.map((t) => `<button class="quick-chip ${f.type === t ? "active" : ""}" data-act="quick-type" data-type="${t}" type="button">${TYPE_LABEL[t]} <span class="mono">${base.filter((q) => q.type === t).length}</span></button>`).join("")}
+        </div>
+        <div class="jump-form">
+          <input class="input" id="bank-jump-input" type="text" placeholder="题号 / u1-61" aria-label="按题号定位题目">
+          <button class="btn btn-sm" data-act="jump-q" type="button">定位</button>
+        </div>
+      </div>
       <div class="bank-summary">匹配 <b class="mono">${list.length}</b> 题 · 题库共 <b class="mono">${all.length}</b> 题${f.q ? " · 关键词「" + esc(f.q) + "」" : ""}</div>
     </div></div>`;
 
@@ -115,7 +127,7 @@
       else statusHtml += `<span class="tag">未作答</span>`;
       if (isFav(q.id)) statusHtml += `<span class="tag tag-accent">已收藏</span>`;
       if (p && p.attempts > 1) statusHtml += `<span class="tag mono">练 ${p.attempts} 次</span>`;
-      html += `<div class="bank-item">
+      html += `<div class="bank-item" data-qid="${esc(q.id)}">
         <div class="bank-item-head">
           <div class="bank-item-tags">
             <span class="mono" style="font-size:12px;color:var(--ink-3)">${esc(q.id)}</span>
@@ -441,11 +453,39 @@
   }
 
   // ---------- 事件绑定 ----------
+  function jumpToBankQuestion() {
+    const input = $("#bank-jump-input");
+    const raw = (input ? input.value : "").trim().toLowerCase();
+    if (!raw) { toast("请输入题号，例如 61 或 u1-61"); if (input) input.focus(); return; }
+    const list = filteredQuestions();
+    let idx = list.findIndex((q) => q.id.toLowerCase() === raw);
+    if (idx < 0 && /^\d+$/.test(raw)) {
+      idx = list.findIndex((q) => String(q.num) === String(Number(raw)) || q.id.toLowerCase().endsWith("-" + raw));
+    }
+    if (idx < 0) idx = list.findIndex((q) => q.id.toLowerCase().includes(raw));
+    if (idx < 0) { toast("当前筛选下没有找到这道题"); return; }
+    const q = list[idx];
+    if (ui.bankFilter.limit <= idx) ui.bankFilter.limit = idx + 1;
+    render();
+    const card = Array.from(document.querySelectorAll(".bank-item")).find((el) => el.dataset.qid === q.id);
+    if (card) {
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+      card.classList.add("flash");
+      setTimeout(() => card.classList.remove("flash"), 1800);
+    }
+  }
+
   function onAction(act, el) {
     const id = el.dataset.id;
     switch (act) {
       case "theme": A.setThemePref(el.dataset.pref); break;
       case "go": switchView(el.dataset.view); break;
+      case "quick-type":
+        ui.bankFilter.type = el.dataset.type || "";
+        ui.bankFilter.limit = 60;
+        render();
+        break;
+      case "jump-q": jumpToBankQuestion(); break;
       case "resume-session": resumeSession(); break;
       case "filter-source":
         ui.bankFilter.source = el.dataset.source || "";
@@ -714,6 +754,7 @@
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !$("#modal-backdrop").hidden) closeModal();
+    if (e.key === "Enter" && e.target.id === "bank-jump-input") { e.preventDefault(); jumpToBankQuestion(); return; }
     const sess = A.state.activeSession;
     if (!sess || ui.view !== "session" || !$("#modal-backdrop").hidden) return;
     if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
